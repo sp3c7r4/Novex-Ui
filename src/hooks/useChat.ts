@@ -96,7 +96,9 @@ export function useChat(workspaceId: string, viewerId: string) {
         const thread = await createThread(workspaceId, viewerId);
         threadId = thread.id;
         setActiveThreadId(thread.id);
-        await loadThreads();
+        /* Not awaited: the list refresh must not stand between the send and the
+           message appearing. */
+        void loadThreads();
       }
 
       const optimistic: ChatMessage = {
@@ -149,10 +151,19 @@ export function useChat(workspaceId: string, viewerId: string) {
         }
       } finally {
         abortRef.current = null;
+        /* Fetch the saved list first, then change everything in one commit.
+           Clearing the streamed bubble before the list arrives is what made a
+           finished answer disappear for a frame and come back. */
+        let saved: ChatMessage[] | null = null;
+        try {
+          saved = await listMessages(workspaceId, threadId);
+        } catch {
+          saved = null;
+        }
         setStreaming(false);
         setStreamedText("");
         setStreamSteps(null);
-        setMessages(await listMessages(workspaceId, threadId));
+        if (saved) setMessages(saved);
         void loadThreads();
       }
     },
