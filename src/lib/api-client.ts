@@ -73,7 +73,9 @@ async function send(
 ): Promise<Response> {
   /* Login and signup failures are real 401s, not an expired session. */
   const isAuthCall =
-    path.startsWith("/auth/login") || path.startsWith("/auth/signup");
+    /^\/auth\/(login|signup|forgot-password|verify-reset-code|reset-password)/.test(
+      path,
+    );
   /* After a reload the token is gone: restore it from the cookie once, up
      front, so parallel calls do not each fail with a 401 first. */
   if (!accessToken && !isAuthCall && !retried) await refresh();

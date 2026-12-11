@@ -49,3 +49,31 @@ export async function signOut(): Promise<void> {
     setAccessToken(null);
   }
 }
+
+/* Forgot password: email -> 6-digit code -> new password. The first call
+   answers the same whether or not the account exists. */
+export async function requestPasswordReset(email: string): Promise<string> {
+  return (
+    await api.post<{ message: string }>("/auth/forgot-password", { email })
+  ).message;
+}
+
+export async function verifyResetCode(
+  email: string,
+  code: string,
+): Promise<string> {
+  return (
+    await api.post<{ resetToken: string }>("/auth/verify-reset-code", {
+      email,
+      code,
+    })
+  ).resetToken;
+}
+
+export async function resetPassword(
+  resetToken: string,
+  password: string,
+): Promise<void> {
+  await api.post("/auth/reset-password", { resetToken, password });
+  setAccessToken(null);
+}

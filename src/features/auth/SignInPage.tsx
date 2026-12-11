@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,14 @@ export function SignInPage() {
             invalid={Boolean(errors.password)}
           />
         </FormField>
+        <div className="-mt-2 flex justify-end">
+          <Link
+            href="/forgot-password"
+            className="rounded text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         {formError && (
           <p
