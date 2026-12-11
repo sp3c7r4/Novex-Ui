@@ -20,12 +20,16 @@ export function relativeTime(iso: string): string {
 export function ChatHistoryList({
   threads,
   loading,
+  hasMore,
+  onLoadMore,
   activeThreadId,
   onOpen,
   onNewChat,
 }: {
   threads: ChatThread[];
   loading: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
   activeThreadId: string | null;
   onOpen: (threadId: string) => void;
   onNewChat: () => void;
@@ -64,29 +68,43 @@ export function ChatHistoryList({
             </p>
           </div>
         ) : (
-          <ul className="space-y-0.5">
-            {threads.map((thread) => {
-              const active = thread.id === activeThreadId;
-              return (
-                <li key={thread.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(thread.id)}
-                    aria-current={active || undefined}
-                    className={cn(
-                      "flex w-full flex-col rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      active && "bg-muted",
-                    )}
-                  >
-                    <span className="truncate text-[13px]">{thread.title}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {relativeTime(thread.updatedAt)}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul className="space-y-0.5">
+              {threads.map((thread) => {
+                const active = thread.id === activeThreadId;
+                return (
+                  <li key={thread.id}>
+                    <button
+                      type="button"
+                      onClick={() => onOpen(thread.id)}
+                      aria-current={active || undefined}
+                      className={cn(
+                        "flex w-full flex-col rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active && "bg-muted",
+                      )}
+                    >
+                      <span className="truncate text-[13px]">
+                        {thread.title}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {relativeTime(thread.updatedAt)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {hasMore && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onLoadMore}
+                className="mt-1 w-full text-xs text-muted-foreground"
+              >
+                Load more chats
+              </Button>
+            )}
+          </>
         )}
       </div>
     </>

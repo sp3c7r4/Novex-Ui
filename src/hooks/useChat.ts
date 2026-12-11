@@ -30,14 +30,33 @@ export function useChat(workspaceId: string, viewerId: string) {
   const [streamSteps, setStreamSteps] = useState<MessageSteps | null>(null);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /* One page in memory at a time; the cursor is where the next older page
+     starts. null means "no older page". */
+  const [messagesCursor, setMessagesCursor] = useState<string | null>(null);
+  const [threadsCursor, setThreadsCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const loadThreads = useCallback(async () => {
     try {
-      setThreads(await listThreads(workspaceId, viewerId));
+      const page = await listThreads(workspaceId, viewerId);
+      setThreads(page.threads);
+      setThreadsCursor(page.nextCursor);
     } catch {
       setThreads([]);
     }
   }, [workspaceId, viewerId]);
+
+  /* Older chats, appended below the ones already listed. */
+  const loadMoreThreads = useCallback(async () => {
+    if (!threadsCursor) return;
+    try {
+      const page = await listThreads(workspaceId, viewerId, threadsCursor);
+      setThreads((current) => [...current, ...page.threads]);
+      setThreadsCursor(page.nextCursor);
+    } catch {
+      setThreadsCursor(null);
+    }
+  }, [workspaceId, viewerId, threadsCursor]);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +73,9 @@ export function useChat(workspaceId: string, viewerId: string) {
     async (threadId: string) => {
       setThreadLoading(true);
       try {
-        setMessages(await listMessages(workspaceId, threadId));
+        const page = await listMessages(workspaceId, threadId);
+        setMessages(page.messages);
+        setMessagesCursor(page.nextCursor);
         setActiveThreadId(threadId);
       } catch (err) {
         setError(
@@ -71,6 +92,7 @@ export function useChat(workspaceId: string, viewerId: string) {
     abortRef.current?.abort();
     setActiveThreadId(null);
     setMessages([]);
+    setMessagesCursor(null);
     setStreamedText("");
     setStreamSteps(null);
     setStreaming(false);
@@ -154,7 +176,7 @@ export function useChat(workspaceId: string, viewerId: string) {
         /* Fetch the saved list first, then change everything in one commit.
            Clearing the streamed bubble before the list arrives is what made a
            finished answer disappear for a frame and come back. */
-        let saved: ChatMessage[] | null = null;
+        let saved: Awaited<ReturnType<typeof listMessages>> | null = null;
         try {
           saved = await listMessages(workspaceId, threadId);
         } catch {
@@ -163,7 +185,10 @@ export function useChat(workspaceId: string, viewerId: string) {
         setStreaming(false);
         setStreamedText("");
         setStreamSteps(null);
-        if (saved) setMessages(saved);
+        if (saved) {
+          setMessages(saved.messages);
+          setMessagesCursor(saved.nextCursor);
+        }
         void loadThreads();
       }
     },
@@ -187,6 +212,26 @@ export function useChat(workspaceId: string, viewerId: string) {
     },
     [workspaceId],
   );
+
+  /* The page above the first message on screen, prepended so the reader keeps
+     their place. */
+  const loadOlder = useCallback(async () => {
+    if (!activeThreadId || !messagesCursor || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await listMessages(
+        workspaceId,
+        activeThreadId,
+        messagesCursor,
+      );
+      setMessages((current) => [...page.messages, ...current]);
+      setMessagesCursor(page.nextCursor);
+    } catch {
+      setMessagesCursor(null);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [activeThreadId, workspaceId, messagesCursor, loadingOlder]);
 
   const rename = useCallback(
     async (title: string) => {
@@ -218,6 +263,11 @@ export function useChat(workspaceId: string, viewerId: string) {
     streamedText,
     streamSteps,
     error,
+    messagesCursor,
+    threadsCursor,
+    loadingOlder,
+    loadOlder,
+    loadMoreThreads,
     send,
     stop,
     newChat,

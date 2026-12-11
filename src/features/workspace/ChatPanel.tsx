@@ -118,6 +118,9 @@ export function ChatPanel({
     streamedText,
     streamSteps,
     error,
+    messagesCursor,
+    loadingOlder,
+    loadOlder,
     send,
     stop,
     newChat,
@@ -497,6 +500,22 @@ export function ChatPanel({
                 className="h-full overflow-y-auto overscroll-contain"
               >
                 <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6">
+                  {messagesCursor && (
+                    <div className="flex justify-center">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void loadOlder()}
+                        disabled={loadingOlder}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {loadingOlder && (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        )}
+                        Load earlier messages
+                      </Button>
+                    </div>
+                  )}
                   {messages.map((message) => (
                     <ChatMessageItem
                       key={message.id}

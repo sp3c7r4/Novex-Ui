@@ -70,6 +70,8 @@ export function WorkspaceView({
     highlightedFileId,
     threads: chat.threads,
     threadsLoading: chat.loading,
+    threadsCursor: chat.threadsCursor,
+    onLoadMoreThreads: () => void chat.loadMoreThreads(),
     activeThreadId: chat.activeThreadId,
     viewerId: user.id,
     onUpload: (incoming: File[]) => void upload(incoming),

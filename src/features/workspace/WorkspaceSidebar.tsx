@@ -24,6 +24,8 @@ export function WorkspaceSidebar({
   highlightedFileId,
   threads,
   threadsLoading,
+  threadsCursor,
+  onLoadMoreThreads,
   activeThreadId,
   onOpenFile,
   onOpenThread,
@@ -42,6 +44,8 @@ export function WorkspaceSidebar({
   highlightedFileId: string | null;
   threads: ChatThread[];
   threadsLoading: boolean;
+  threadsCursor: string | null;
+  onLoadMoreThreads: () => void;
   activeThreadId: string | null;
   onOpenFile: (file: WorkspaceFile) => void;
   onOpenThread: (threadId: string) => void;
@@ -178,6 +182,8 @@ export function WorkspaceSidebar({
         <ChatHistoryList
           threads={threads}
           loading={threadsLoading}
+          hasMore={Boolean(threadsCursor)}
+          onLoadMore={onLoadMoreThreads}
           activeThreadId={activeThreadId}
           onOpen={onOpenThread}
           onNewChat={onNewChat}

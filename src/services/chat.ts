@@ -16,11 +16,25 @@ import type {
 
 const base = (workspaceId: string) => `/workspaces/${workspaceId}/chats`;
 
+export interface MessagePage {
+  messages: ChatMessage[];
+  /** pass back as `before` to read the page above these, null when done */
+  nextCursor: string | null;
+}
+
+export interface ThreadPage {
+  threads: ChatThread[];
+  nextCursor: string | null;
+}
+
+/* Newest page first; the server decides the size. */
 export async function listThreads(
   workspaceId: string,
   _viewerId: string,
-): Promise<ChatThread[]> {
-  return (await api.get<{ threads: ChatThread[] }>(base(workspaceId))).threads;
+  before?: string | null,
+): Promise<ThreadPage> {
+  const query = before ? `?before=${encodeURIComponent(before)}` : "";
+  return api.get<ThreadPage>(`${base(workspaceId)}${query}`);
 }
 
 export async function createThread(
@@ -65,12 +79,12 @@ export async function uploadAttachment(
 export async function listMessages(
   workspaceId: string,
   threadId: string,
-): Promise<ChatMessage[]> {
-  return (
-    await api.get<{ messages: ChatMessage[] }>(
-      `${base(workspaceId)}/${threadId}/messages`,
-    )
-  ).messages;
+  before?: string | null,
+): Promise<MessagePage> {
+  const query = before ? `?before=${encodeURIComponent(before)}` : "";
+  return api.get<MessagePage>(
+    `${base(workspaceId)}/${threadId}/messages${query}`,
+  );
 }
 
 export async function recordFeedback(
