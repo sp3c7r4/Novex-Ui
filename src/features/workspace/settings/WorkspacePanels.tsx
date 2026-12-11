@@ -416,7 +416,7 @@ export function WorkspacePanels({
                       variant="ghost"
                       size="xs"
                       onClick={async () => {
-                        await resendInvite(invite.id);
+                        await resendInvite(invite.id, invite.workspaceId);
                         toast.success(`Invite resent to ${invite.email}.`);
                       }}
                     >
@@ -427,7 +427,7 @@ export function WorkspacePanels({
                       size="xs"
                       className="text-destructive"
                       onClick={async () => {
-                        await revokeInvite(invite.id);
+                        await revokeInvite(invite.id, invite.workspaceId);
                         setInvites((current) =>
                           current.filter((entry) => entry.id !== invite.id),
                         );
