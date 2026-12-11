@@ -11,5 +11,9 @@
   // next/image resizing runs through Cloudflare Images.
   "images": {
     "binding": "IMAGES"
-  }
+  },
+  // The API Worker (backend/). /api/v1 is forwarded to it through this binding,
+  // a direct call inside Cloudflare: no CORS, and the login cookie stays on
+  // this site's own address. Deploy the backend first.
+  "services": [{ "binding": "API", "service": "novex-api" }]
 }
