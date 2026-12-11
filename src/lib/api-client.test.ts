@@ -41,6 +41,7 @@ describe("api client", () => {
       )
       .mockResolvedValueOnce(envelope(200, { success: true, data: { ok: 2 } }));
     vi.stubGlobal("fetch", fetchMock);
+    setAccessToken("expired");
     expect(await api.get("/x")).toEqual({ ok: 2 });
     expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/v1/auth/refresh");
     expect((fetchMock.mock.calls[2]?.[1] as RequestInit).headers).toMatchObject(
@@ -60,6 +61,7 @@ describe("api client", () => {
         envelope(401, { success: false, error: { message: "Signed out" } }),
       );
     vi.stubGlobal("fetch", fetchMock);
+    setAccessToken("expired");
     await expect(api.get("/x")).rejects.toMatchObject({
       status: 401,
       code: "unauthorized",
@@ -98,5 +100,28 @@ describe("api client", () => {
     expect(error.code).toBe("invalid");
     expect(error.message).toBe("Enter a valid email address");
     expect(error.fields).toEqual({ email: "Enter a valid email address" });
+  });
+
+  it("after a reload (no token), refreshes once up front for parallel calls", async () => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+      url === "/api/v1/auth/refresh"
+        ? envelope(200, { success: true, data: { accessToken: "fresh" } })
+        : envelope(200, { success: true, data: { ok: 3 } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await Promise.all([api.get("/a"), api.get("/b"), api.get("/c")]);
+    const refreshes = fetchMock.mock.calls.filter(
+      ([url]) => url === "/api/v1/auth/refresh",
+    );
+    const calls = fetchMock.mock.calls.filter(
+      ([url]) => url !== "/api/v1/auth/refresh",
+    );
+    expect(refreshes).toHaveLength(1);
+    expect(calls).toHaveLength(3);
+    for (const [, init] of calls) {
+      expect((init?.headers as Record<string, string>).Authorization).toBe(
+        "Bearer fresh",
+      );
+    }
   });
 });

@@ -71,6 +71,13 @@ async function send(
   body?: unknown,
   retried = false,
 ): Promise<Response> {
+  /* Login and signup failures are real 401s, not an expired session. */
+  const isAuthCall =
+    path.startsWith("/auth/login") || path.startsWith("/auth/signup");
+  /* After a reload the token is gone: restore it from the cookie once, up
+     front, so parallel calls do not each fail with a 401 first. */
+  if (!accessToken && !isAuthCall && !retried) await refresh();
+
   const headers: Record<string, string> = { Accept: "application/json" };
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm)
@@ -92,9 +99,6 @@ async function send(
     });
   }
 
-  /* Login and signup failures are real 401s, not an expired session. */
-  const isAuthCall =
-    path.startsWith("/auth/login") || path.startsWith("/auth/signup");
   if (res.status === 401 && !retried && !isAuthCall && (await refresh())) {
     return send(method, path, body, true);
   }
