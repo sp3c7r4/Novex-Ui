@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { postAuthPath, safeRedirect } from "@/lib/onboarding";
 import { startSession } from "@/services/account";
 import { signIn } from "@/services/auth";
 import { useAppStore } from "@/store/useAppStore";
@@ -18,7 +19,7 @@ import { type FieldErrors, validateSignIn } from "./validation";
 export function SignInPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") ?? "/dashboard";
+  const redirect = safeRedirect(searchParams.get("redirect"));
   const { user, setUser, setSessionId } = useAppStore();
 
   const [email, setEmail] = useState("");
@@ -28,7 +29,7 @@ export function SignInPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user) router.replace(redirect);
+    if (user) router.replace(postAuthPath(user, redirect));
   }, [user, redirect, router]);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -43,7 +44,7 @@ export function SignInPage() {
       const signedIn = await signIn({ email, password });
       setSessionId(await startSession(signedIn));
       setUser(signedIn);
-      router.replace(redirect);
+      router.replace(postAuthPath(signedIn, redirect));
     } catch (error) {
       setFormError(
         error instanceof Error ? error.message : "Could not sign you in.",

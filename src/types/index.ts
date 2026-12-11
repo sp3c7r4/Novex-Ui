@@ -9,6 +9,9 @@ export interface User {
   email: string;
   username: string;
   createdAt: string;
+  /* false until the onboarding page is finished; undefined on older saved sessions */
+  onboarded?: boolean;
+  purpose?: "study" | "teach" | "team";
 }
 
 export interface AuthSession {

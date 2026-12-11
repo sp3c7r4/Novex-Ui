@@ -2,8 +2,10 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { WorkspaceShellSkeleton } from "@/features/workspace/WorkspaceSkeleton";
 import { ApiError } from "@/lib/api-client";
+import { WELCOME_FLAG } from "@/lib/onboarding";
 import { getMe } from "@/services/auth";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -35,13 +37,30 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     });
   }, [mounted, user, setUser, clearSession]);
 
+  /* A new account finishes onboarding before it sees the dashboard. */
+  useEffect(() => {
+    if (!mounted || !user || user.onboarded !== false) return;
+    const back = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
+    router.replace(`/onboarding${pathname === "/dashboard" ? "" : back}`);
+  }, [mounted, user, pathname, router]);
+
+  /* Onboarding sets this flag; the welcome shows once, on the first screen after. */
+  useEffect(() => {
+    if (!mounted || !user || user.onboarded === false) return;
+    if (sessionStorage.getItem(WELCOME_FLAG) !== "1") return;
+    sessionStorage.removeItem(WELCOME_FLAG);
+    toast.success(`Welcome to Novex, ${user.firstName}.`, {
+      description: "Your dashboard is ready.",
+    });
+  }, [mounted, user]);
+
   useEffect(() => {
     if (!mounted || user) return;
     const target = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
     router.replace(`/signin${target}`);
   }, [mounted, user, pathname, router]);
 
-  if (!mounted || !user) {
+  if (!mounted || !user || user.onboarded === false) {
     return <WorkspaceShellSkeleton />;
   }
 

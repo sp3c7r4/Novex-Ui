@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { postAuthPath, safeRedirect } from "@/lib/onboarding";
 import { startSession } from "@/services/account";
 import { signUp } from "@/services/auth";
 import { useAppStore } from "@/store/useAppStore";
@@ -17,7 +18,7 @@ import { type FieldErrors, validateSignUp } from "./validation";
 export function SignUpPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") ?? "/dashboard";
+  const redirect = safeRedirect(searchParams.get("redirect"));
   const { user, setUser, setSessionId } = useAppStore();
 
   const [values, setValues] = useState({
@@ -33,7 +34,7 @@ export function SignUpPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user) router.replace(redirect);
+    if (user) router.replace(postAuthPath(user, redirect));
   }, [user, redirect, router]);
 
   const update = (field: keyof typeof values) => (value: string) => {
@@ -52,7 +53,7 @@ export function SignUpPage() {
       const created = await signUp(values);
       setSessionId(await startSession(created));
       setUser(created);
-      router.replace(redirect);
+      router.replace(postAuthPath(created, redirect));
     } catch (error) {
       setFormError(
         error instanceof Error

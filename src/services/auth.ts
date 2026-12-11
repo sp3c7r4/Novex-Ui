@@ -35,6 +35,13 @@ export async function signIn(input: SignInInput): Promise<User> {
   return user;
 }
 
+/* Finishes onboarding once (the server keeps the first answer). */
+export async function completeOnboarding(
+  purpose: "study" | "teach" | "team",
+): Promise<User> {
+  return (await api.post<{ user: User }>("/auth/onboarding", { purpose })).user;
+}
+
 /* Confirms the session is still alive (refreshing it from the cookie if the
    in-memory token is gone, e.g. after a reload). */
 export async function getMe(): Promise<User> {
