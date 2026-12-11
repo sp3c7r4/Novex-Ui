@@ -239,6 +239,7 @@
     margin: 18mm;
   }
   body > *:not(.print-root) {
+    /* biome-ignore lint/complexity/noImportantStyles: printing must beat every screen style */
     display: none !important;
   }
   body {
