@@ -72,8 +72,7 @@ export function WorkspaceView({
     threadsLoading: chat.loading,
     activeThreadId: chat.activeThreadId,
     viewerId: user.id,
-    onUpload: (incoming: { name: string; size: number }[]) =>
-      void upload(incoming),
+    onUpload: (incoming: File[]) => void upload(incoming),
   };
 
   return (
@@ -153,7 +152,7 @@ export function WorkspaceView({
         onReupload={
           workspace.role === "admin"
             ? async (old, file) => {
-                await upload([{ name: file.name, size: file.size }]);
+                await upload([file]);
                 await remove(old.id);
               }
             : undefined

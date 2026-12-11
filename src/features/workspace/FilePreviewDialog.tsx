@@ -8,6 +8,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { downloadBlob } from "@/lib/chat-docx";
+import { downloadFile } from "@/services/files";
 import { formatBytes, type WorkspaceFile } from "@/types";
 import { FileStatusBadge, TYPE_STYLE } from "./FileTile";
 
@@ -41,14 +44,14 @@ export function FilePreviewDialog({
 
   /* TODO(backend): replace with GET /workspaces/:id/files/:fileId/content. The mock
      keeps no file bytes, so this saves a demo note, not the original. */
-  const download = (target: WorkspaceFile) => {
-    const note = `Demo copy of "${target.name}". The mock backend does not keep file contents.\n`;
-    const url = URL.createObjectURL(new Blob([note], { type: "text/plain" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${target.name}.demo.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const download = async (target: WorkspaceFile) => {
+    try {
+      downloadBlob(await downloadFile(target), target.name);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not download the file.",
+      );
+    }
   };
 
   const ready = file?.status === "ready";
@@ -118,7 +121,7 @@ export function FilePreviewDialog({
             <div className="flex flex-col-reverse gap-2 bg-secondary/40 px-6 py-4 sm:flex-row sm:justify-end sm:rounded-b-lg">
               <Button
                 variant="secondary"
-                onClick={() => download(file)}
+                onClick={() => void download(file)}
                 className="w-full sm:w-auto"
               >
                 <Download />

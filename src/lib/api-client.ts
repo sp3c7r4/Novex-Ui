@@ -63,14 +63,18 @@ const refresh = () => {
   return refreshing;
 };
 
-async function request<T>(
+/* Sends one request, refreshing once on a 401. FormData goes as multipart;
+   anything else as JSON. */
+async function send(
   method: string,
   path: string,
   body?: unknown,
   retried = false,
-): Promise<T> {
+): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm)
+    headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   let res: Response;
@@ -79,7 +83,8 @@ async function request<T>(
       method,
       headers,
       credentials: "same-origin",
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body:
+        body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, {
@@ -91,9 +96,17 @@ async function request<T>(
   const isAuthCall =
     path.startsWith("/auth/login") || path.startsWith("/auth/signup");
   if (res.status === 401 && !retried && !isAuthCall && (await refresh())) {
-    return request<T>(method, path, body, true);
+    return send(method, path, body, true);
   }
+  return res;
+}
 
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const res = await send(method, path, body);
   let parsed: ApiResponse<T>;
   try {
     parsed = (await res.json()) as ApiResponse<T>;
@@ -111,4 +124,19 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
   put: <T>(path: string, body: unknown) => request<T>("PUT", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),
+  upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
+  /** raw bytes, for downloads; errors still arrive as the JSON envelope */
+  blob: async (path: string) => {
+    const res = await send("GET", path);
+    if (!res.ok) {
+      const parsed = (await res
+        .json()
+        .catch(() => null)) as ApiResponse<never> | null;
+      throw new ApiError(
+        res.status,
+        parsed && parsed.success === false ? parsed.error : undefined,
+      );
+    }
+    return res.blob();
+  },
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { deleteFile, listFiles, uploadFiles } from "@/services/files";
 import type { WorkspaceFile } from "@/types";
 
@@ -30,8 +31,8 @@ export function useWorkspaceFiles(workspaceId: string | undefined) {
     void reload();
   }, [reload]);
 
-  /* @info - Processing files flip to "ready" on a timer in the mock; poll while any
-     file is still processing so the badge updates without a refresh. */
+  /* @info - The server checks each new file in a queue; poll while any file is
+     still processing so the badge updates without a refresh. */
   useEffect(() => {
     const processing = files.some((file) => file.status === "processing");
     if (!processing) {
@@ -50,11 +51,13 @@ export function useWorkspaceFiles(workspaceId: string | undefined) {
   }, [files, reload]);
 
   const upload = useCallback(
-    async (incoming: { name: string; size: number }[]) => {
+    async (incoming: File[]) => {
       if (!workspaceId || incoming.length === 0) return;
       setUploading(true);
       try {
-        await uploadFiles(workspaceId, incoming);
+        const { failed } = await uploadFiles(workspaceId, incoming);
+        for (const { name, reason } of failed)
+          toast.error(`${name}: ${reason}`);
         await reload();
       } finally {
         setUploading(false);

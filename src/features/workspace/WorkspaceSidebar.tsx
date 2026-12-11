@@ -45,7 +45,7 @@ export function WorkspaceSidebar({
   onOpenThread: (threadId: string) => void;
   onNewChat: () => void;
   viewerId: string;
-  onUpload: (files: { name: string; size: number }[]) => void;
+  onUpload: (files: File[]) => void;
   onOpenSettings: () => void;
   onClose?: () => void;
   className?: string;
@@ -59,7 +59,7 @@ export function WorkspaceSidebar({
      here, and the service still has to enforce it. */
   const addFiles = (list: File[]) => {
     if (isAdmin && list.length > 0) {
-      onUpload(list.map((file) => ({ name: file.name, size: file.size })));
+      onUpload(list);
     }
   };
 

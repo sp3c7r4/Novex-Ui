@@ -1,68 +1,54 @@
-import { type FileType, fileTypeOf, type WorkspaceFile } from "@/types";
-import type { MockFile } from "./mock-db";
-import { newId, readDb, timestamp, wait, writeDb } from "./mock-db";
+import { api } from "@/lib/api-client";
+import type { WorkspaceFile } from "@/types";
 
-/* TODO(backend): POST /workspaces/:id/files (multipart), GET /workspaces/:id/files,
-   DELETE /workspaces/:id/files/:fileId. Processing status arrives by polling or
-   a websocket event; the mock flips it on a timestamp instead. */
-
-function settle(file: MockFile): MockFile {
-  if (
-    file.status === "processing" &&
-    file.readyAt &&
-    Date.now() > file.readyAt
-  ) {
-    return { ...file, status: "ready", readyAt: undefined };
-  }
-  return file;
-}
+/* @info - Files live in R2 behind the API (backend/src/modules/file). A new
+   file is "processing" until the server's queue has checked it; the hook
+   polls while any file is processing. */
 
 export async function listFiles(workspaceId: string): Promise<WorkspaceFile[]> {
-  await wait(260);
-  const db = readDb();
-  let changed = false;
-  db.files = db.files.map((file) => {
-    const next = settle(file);
-    if (next !== file) changed = true;
-    return next;
-  });
-  if (changed) writeDb(db);
-  return db.files.filter((file) => file.workspaceId === workspaceId);
+  return (
+    await api.get<{ files: WorkspaceFile[] }>(
+      `/workspaces/${workspaceId}/files`,
+    )
+  ).files;
 }
 
+/* One request per file, so one bad file does not sink the rest. */
 export async function uploadFiles(
   workspaceId: string,
-  incoming: { name: string; size: number }[],
-): Promise<WorkspaceFile[]> {
-  await wait(700);
-  const db = readDb();
-  const created: MockFile[] = incoming.map((file) => {
-    const type: FileType = fileTypeOf(file.name);
-    return {
-      workspaceId,
-      id: newId("file"),
-      name: file.name,
-      type,
-      sizeBytes: file.size,
-      status: type === "md" || type === "txt" ? "ready" : "processing",
-      pages: type === "md" || type === "txt" ? undefined : 1,
-      uploadedAt: timestamp(),
-      readyAt: type === "md" || type === "txt" ? undefined : Date.now() + 8_000,
-    };
-  });
-  db.files.push(...created);
-  writeDb(db);
-  return created;
+  incoming: File[],
+): Promise<{
+  uploaded: WorkspaceFile[];
+  failed: { name: string; reason: string }[];
+}> {
+  const uploaded: WorkspaceFile[] = [];
+  const failed: { name: string; reason: string }[] = [];
+  for (const file of incoming) {
+    const form = new FormData();
+    form.set("file", file);
+    try {
+      const { file: saved } = await api.upload<{ file: WorkspaceFile }>(
+        `/workspaces/${workspaceId}/files`,
+        form,
+      );
+      uploaded.push(saved);
+    } catch (error) {
+      failed.push({
+        name: file.name,
+        reason: error instanceof Error ? error.message : "Upload failed.",
+      });
+    }
+  }
+  return { uploaded, failed };
 }
 
 export async function deleteFile(
   workspaceId: string,
   fileId: string,
 ): Promise<void> {
-  await wait(320);
-  const db = readDb();
-  db.files = db.files.filter(
-    (file) => !(file.workspaceId === workspaceId && file.id === fileId),
-  );
-  writeDb(db);
+  await api.delete(`/workspaces/${workspaceId}/files/${fileId}`);
+}
+
+export async function downloadFile(file: WorkspaceFile): Promise<Blob> {
+  return api.blob(`/workspaces/${file.workspaceId}/files/${file.id}/content`);
 }
