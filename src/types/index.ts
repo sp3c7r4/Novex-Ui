@@ -1,13 +1,6 @@
+export * from "./api";
 export * from "./chat";
 export * from "./workspace";
-
-// Standard API response envelope
-export interface ApiResponse<T = unknown> {
-  timestamp: string;
-  status: number;
-  success: boolean;
-  data: T;
-}
 
 export interface User {
   id: string;

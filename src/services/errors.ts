@@ -3,7 +3,11 @@ export type ServiceErrorCode =
   | "forbidden"
   | "locked"
   | "invalid"
-  | "expired";
+  | "expired"
+  | "unauthorized"
+  | "conflict"
+  | "rate-limited"
+  | "server";
 
 /* @info - Typed failures let screens branch on the state (404 / 403 / locked)
    instead of string-matching a message. */
