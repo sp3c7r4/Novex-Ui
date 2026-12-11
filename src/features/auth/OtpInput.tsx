@@ -65,6 +65,8 @@ export function OtpInput({
             boxes.current[i] = el;
           }}
           value={digit}
+          /* Named so password managers and form tools can see the field. */
+          name={i === 0 ? "code" : `code-${i + 1}`}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={i === 0 ? LENGTH : 1}

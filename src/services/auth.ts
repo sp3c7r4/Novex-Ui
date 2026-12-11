@@ -17,9 +17,17 @@ export interface SignInInput {
 
 type AuthResult = { user: User; accessToken: string };
 
-export async function signUp(input: SignUpInput): Promise<User> {
+export async function startSignup(input: SignUpInput): Promise<string> {
+  return (await api.post<{ message: string }>("/auth/signup", input)).message;
+}
+
+/* The account exists only after this call: the emailed code is the proof. */
+export async function verifySignup(input: {
+  email: string;
+  code: string;
+}): Promise<User> {
   const { user, accessToken } = await api.post<AuthResult>(
-    "/auth/signup",
+    "/auth/signup/verify",
     input,
   );
   setAccessToken(accessToken);

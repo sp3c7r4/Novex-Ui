@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { postAuthPath, safeRedirect } from "@/lib/onboarding";
 import { startSession } from "@/services/account";
-import { signUp } from "@/services/auth";
+import { startSignup, verifySignup } from "@/services/auth";
 import { useAppStore } from "@/store/useAppStore";
 import { AuthModeTabs } from "./AuthModeTabs";
 import { AuthShell } from "./AuthShell";
 import { FormField, PasswordInput } from "./FormField";
 import { OAuthSection } from "./OAuthSection";
+import { OtpInput } from "./OtpInput";
 import { type FieldErrors, validateSignUp } from "./validation";
 
 export function SignUpPage() {
@@ -32,6 +33,11 @@ export function SignUpPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  /* Step two: the code from the email. No account exists until it is right. */
+  const [step, setStep] = useState<"form" | "code">("form");
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeSent, setCodeSent] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) router.replace(postAuthPath(user, redirect));
@@ -50,20 +56,110 @@ export function SignUpPage() {
 
     setLoading(true);
     try {
-      const created = await signUp(values);
-      setSessionId(await startSession(created));
-      setUser(created);
-      router.replace(postAuthPath(created, redirect));
+      setCodeSent(await startSignup(values));
+      setCode("");
+      setCodeError(null);
+      setStep("code");
     } catch (error) {
       setFormError(
-        error instanceof Error
-          ? error.message
-          : "Could not create your account.",
+        error instanceof Error ? error.message : "Could not send the code.",
       );
     } finally {
       setLoading(false);
     }
   };
+
+  const confirmCode = async (value: string) => {
+    if (value.length !== 6 || loading) return;
+    setLoading(true);
+    setCodeError(null);
+    try {
+      const created = await verifySignup({ email: values.email, code: value });
+      setSessionId(await startSession(created));
+      setUser(created);
+      router.replace(postAuthPath(created, redirect));
+    } catch (error) {
+      setCodeError(
+        error instanceof Error ? error.message : "That code did not work.",
+      );
+      setCode("");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (step === "code") {
+    return (
+      <AuthShell
+        title="Confirm your email"
+        subtitle={codeSent ?? "Enter the 6-digit code we emailed you."}
+        tabs={null}
+      >
+        <div className="space-y-5">
+          <OtpInput
+            value={code}
+            onChange={setCode}
+            onComplete={confirmCode}
+            invalid={Boolean(codeError)}
+            disabled={loading}
+          />
+
+          {codeError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
+              {codeError}
+            </p>
+          )}
+
+          <Button
+            type="button"
+            onClick={() => confirmCode(code)}
+            disabled={loading || code.length !== 6}
+            className="h-10 w-full"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading ? "Confirming…" : "Confirm and create account"}
+          </Button>
+
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <button
+              type="button"
+              className="underline-offset-4 hover:underline"
+              onClick={() => {
+                setStep("form");
+                setCode("");
+                setCodeError(null);
+              }}
+            >
+              Use a different email
+            </button>
+            <button
+              type="button"
+              className="underline-offset-4 hover:underline disabled:opacity-50"
+              disabled={loading}
+              onClick={async () => {
+                setCodeError(null);
+                try {
+                  setCodeSent(await startSignup(values));
+                  setCode("");
+                } catch (error) {
+                  setCodeError(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not send a new code.",
+                  );
+                }
+              }}
+            >
+              Send a new code
+            </button>
+          </div>
+        </div>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
@@ -157,8 +253,12 @@ export function SignUpPage() {
 
         <Button type="submit" disabled={loading} className="mt-1 h-10 w-full">
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? "Sending code…" : "Email me a code"}
         </Button>
+
+        <p className="text-center text-xs text-muted-foreground">
+          We email a 6-digit code. Your account is created once you enter it.
+        </p>
       </form>
 
       <OAuthSection mode="signup" />
