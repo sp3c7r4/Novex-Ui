@@ -32,7 +32,7 @@ export function WorkspaceView({
     files,
     loading: filesLoading,
     error: filesError,
-    uploading,
+    pending: pendingUploads,
     upload,
     remove,
   } = useWorkspaceFiles(workspace.workspaceId);
@@ -64,9 +64,9 @@ export function WorkspaceView({
   const sidebarProps = {
     workspace,
     files,
+    pending: pendingUploads,
     filesLoading,
     filesError,
-    uploading,
     highlightedFileId,
     threads: chat.threads,
     threadsLoading: chat.loading,

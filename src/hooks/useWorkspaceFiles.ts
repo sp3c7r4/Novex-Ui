@@ -2,15 +2,27 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { checkUpload } from "@/lib/file-rules";
 import { deleteFile, listFiles, uploadFiles } from "@/services/files";
 import type { WorkspaceFile } from "@/types";
+
+/* A file being sent right now. It has a tile of its own from the moment it is
+   chosen, so the sidebar never has to spin a loader over the add button. */
+export interface PendingUpload {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  percent: number;
+}
 
 export function useWorkspaceFiles(workspaceId: string | undefined) {
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pending, setPending] = useState<PendingUpload[]>([]);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const seq = useRef(0);
 
   const reload = useCallback(async () => {
     if (!workspaceId) return;
@@ -50,16 +62,52 @@ export function useWorkspaceFiles(workspaceId: string | undefined) {
     };
   }, [files, reload]);
 
+  /* @info - The size and type are checked here first, with the server's own
+     numbers, so an oversized file never becomes a request that dies and shows
+     up as "could not reach". Accepted files get a tile straight away. */
   const upload = useCallback(
     async (incoming: File[]) => {
       if (!workspaceId || incoming.length === 0) return;
+      const accepted: { file: File; id: string }[] = [];
+      for (const file of incoming) {
+        const reason = checkUpload(file.name, file.size);
+        if (reason) {
+          toast.error(`${file.name}: ${reason}`);
+          continue;
+        }
+        accepted.push({ file, id: `pending-${Date.now()}-${++seq.current}` });
+      }
+      if (accepted.length === 0) return;
+
+      setPending((current) => [
+        ...current,
+        ...accepted.map(({ file, id }) => ({
+          id,
+          name: file.name,
+          sizeBytes: file.size,
+          percent: 0,
+        })),
+      ]);
       setUploading(true);
       try {
-        const { failed } = await uploadFiles(workspaceId, incoming);
+        const { failed } = await uploadFiles(
+          workspaceId,
+          accepted.map((entry) => entry.file),
+          (index, percent) => {
+            const id = accepted[index]?.id;
+            if (!id) return;
+            setPending((current) =>
+              current.map((entry) =>
+                entry.id === id ? { ...entry, percent } : entry,
+              ),
+            );
+          },
+        );
         for (const { name, reason } of failed)
           toast.error(`${name}: ${reason}`);
         await reload();
       } finally {
+        setPending([]);
         setUploading(false);
       }
     },
@@ -75,5 +123,5 @@ export function useWorkspaceFiles(workspaceId: string | undefined) {
     [workspaceId, reload],
   );
 
-  return { files, loading, error, uploading, reload, upload, remove };
+  return { files, loading, error, uploading, pending, reload, upload, remove };
 }

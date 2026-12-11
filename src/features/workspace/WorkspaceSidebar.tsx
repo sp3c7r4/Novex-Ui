@@ -1,9 +1,11 @@
 "use client";
 
-import { FolderOpen, Loader2, Plus, Settings2, X } from "lucide-react";
+import { FolderOpen, Plus, Settings2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useFileDrag } from "@/hooks/useFileDrag";
+import type { PendingUpload } from "@/hooks/useWorkspaceFiles";
+import { kindOf } from "@/lib/file-rules";
 import { cn } from "@/lib/utils";
 import type { ChatThread, Workspace, WorkspaceFile } from "@/types";
 import { ChatHistoryList } from "./ChatHistoryList";
@@ -16,9 +18,9 @@ import { FileGridSkeleton } from "./WorkspaceSkeleton";
 export function WorkspaceSidebar({
   workspace,
   files,
+  pending,
   filesLoading,
   filesError,
-  uploading,
   highlightedFileId,
   threads,
   threadsLoading,
@@ -34,9 +36,9 @@ export function WorkspaceSidebar({
 }: {
   workspace: Workspace;
   files: WorkspaceFile[];
+  pending: PendingUpload[];
   filesLoading: boolean;
   filesError: string | null;
-  uploading: boolean;
   highlightedFileId: string | null;
   threads: ChatThread[];
   threadsLoading: boolean;
@@ -118,12 +120,11 @@ export function WorkspaceSidebar({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  disabled={uploading}
                   onClick={() => inputRef.current?.click()}
                   aria-label="Upload files"
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  {uploading ? <Loader2 className="animate-spin" /> : <Plus />}
+                  <Plus />
                 </Button>
               </>
             )}
@@ -134,7 +135,7 @@ export function WorkspaceSidebar({
               <FileGridSkeleton />
             ) : filesError ? (
               <p className="px-2 py-3 text-xs text-destructive">{filesError}</p>
-            ) : files.length === 0 ? (
+            ) : files.length === 0 && pending.length === 0 ? (
               <div className="px-3 py-10 text-center">
                 <FolderOpen className="mx-auto size-8 text-muted-foreground/70" />
                 <p className="mt-3 text-sm font-medium">No files yet</p>
@@ -146,6 +147,21 @@ export function WorkspaceSidebar({
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-1">
+                {pending.map((entry) => (
+                  <FileTile
+                    key={entry.id}
+                    progress={entry.percent}
+                    file={{
+                      workspaceId: workspace.workspaceId,
+                      id: entry.id,
+                      name: entry.name,
+                      type: kindOf(entry.name) ?? "txt",
+                      sizeBytes: entry.sizeBytes,
+                      status: "processing",
+                      uploadedAt: new Date().toISOString(),
+                    }}
+                  />
+                ))}
                 {files.map((file) => (
                   <FileTile
                     key={file.id}

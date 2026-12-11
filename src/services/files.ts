@@ -13,23 +13,26 @@ export async function listFiles(workspaceId: string): Promise<WorkspaceFile[]> {
   ).files;
 }
 
-/* One request per file, so one bad file does not sink the rest. */
+/* One request per file, so one bad file does not sink the rest. The callback
+   reports that file's upload percentage. */
 export async function uploadFiles(
   workspaceId: string,
   incoming: File[],
+  onProgress?: (index: number, percent: number) => void,
 ): Promise<{
   uploaded: WorkspaceFile[];
   failed: { name: string; reason: string }[];
 }> {
   const uploaded: WorkspaceFile[] = [];
   const failed: { name: string; reason: string }[] = [];
-  for (const file of incoming) {
+  for (const [index, file] of incoming.entries()) {
     const form = new FormData();
     form.set("file", file);
     try {
-      const { file: saved } = await api.upload<{ file: WorkspaceFile }>(
-        `/workspaces/${workspaceId}/files`,
-        form,
+      const { file: saved } = await api.uploadWithProgress<{
+        file: WorkspaceFile;
+      }>(`/workspaces/${workspaceId}/files`, form, (percent) =>
+        onProgress?.(index, percent),
       );
       uploaded.push(saved);
     } catch (error) {

@@ -134,6 +134,62 @@ export const api = {
   put: <T>(path: string, body: unknown) => request<T>("PUT", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),
   upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
+  /* @info - Same request as upload(), but reports progress. fetch cannot: the
+     browser never exposes how much of a body has been written. Only the
+     browser has XMLHttpRequest, so this is not used by the lib tests. */
+  uploadWithProgress: async <T>(
+    path: string,
+    form: FormData,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ): Promise<T> => {
+    if (!accessToken) await refresh();
+
+    const once = (token: string | null) =>
+      new Promise<{ status: number; parsed: ApiResponse<T> | null }>(
+        (resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", `/api/v1${path}`);
+          xhr.withCredentials = true;
+          if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+          xhr.setRequestHeader("Accept", "application/json");
+          xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable)
+              onProgress(Math.round((event.loaded / event.total) * 100));
+          };
+          xhr.onload = () => {
+            let parsed: ApiResponse<T> | null = null;
+            try {
+              parsed = JSON.parse(xhr.responseText) as ApiResponse<T>;
+            } catch {
+              parsed = null;
+            }
+            resolve({ status: xhr.status, parsed });
+          };
+          xhr.onerror = () =>
+            reject(
+              new ApiError(0, {
+                message: "The upload was interrupted. Check your connection.",
+              }),
+            );
+          xhr.onabort = () =>
+            reject(new DOMException("Upload stopped", "AbortError"));
+          signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+          xhr.send(form);
+        },
+      );
+
+    let result = await once(accessToken);
+    if (result.status === 401 && (await refresh()))
+      result = await once(accessToken);
+    const failed =
+      result.parsed?.success === false ? result.parsed.error : undefined;
+    if (result.status < 200 || result.status >= 300)
+      throw new ApiError(result.status, failed);
+    if (!result.parsed || result.parsed.success === false)
+      throw new ApiError(result.status, failed);
+    return result.parsed.data as T;
+  },
   /** an event-stream POST; errors before the stream opens arrive as JSON */
   stream: async (path: string, body: unknown, signal?: AbortSignal) => {
     const res = await send("POST", path, body, false, signal);

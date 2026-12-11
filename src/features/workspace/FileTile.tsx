@@ -41,21 +41,28 @@ export const TYPE_STYLE: Record<WorkspaceFile["type"], string> = {
 export function FileTile({
   file,
   highlighted,
+  progress,
   onOpen,
 }: {
   file: WorkspaceFile;
   highlighted?: boolean;
-  onOpen: () => void;
+  /** when set, the tile is an upload in flight: it shows the percentage */
+  progress?: number;
+  onOpen?: () => void;
 }) {
+  const sending = progress !== undefined;
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={sending ? undefined : onOpen}
       aria-current={highlighted || undefined}
+      aria-busy={sending || undefined}
       title={file.name}
       className={cn(
         "group flex min-w-0 flex-col items-center rounded-xl border border-transparent px-2 pb-2.5 pt-3 text-center transition-colors duration-150 hover:border-border/60 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         highlighted && "border-glow/40 bg-glow/5",
+        sending &&
+          "cursor-default hover:border-transparent hover:bg-transparent",
       )}
     >
       <span className="relative flex h-16 w-[52px] items-end justify-center rounded-lg border border-border/60 bg-card pb-1.5 transition-transform duration-150 group-hover:-translate-y-0.5">
@@ -76,10 +83,24 @@ export function FileTile({
         {formatBytes(file.sizeBytes)}
         {file.pages ? ` · ${file.pages} pp` : ""}
       </span>
-      {file.status !== "ready" && (
-        <span className="mt-1.5 flex h-4 items-center">
-          <FileStatusBadge status={file.status} />
+      {sending ? (
+        <span className="mt-1.5 block h-4 w-full">
+          <span className="block h-1 w-full overflow-hidden rounded-full bg-muted">
+            <span
+              className="block h-full rounded-full bg-glow transition-[width] duration-200"
+              style={{ width: `${Math.max(2, progress)}%` }}
+            />
+          </span>
+          <span className="mt-1 block text-xs tabular-nums text-muted-foreground">
+            {progress}%
+          </span>
         </span>
+      ) : (
+        file.status !== "ready" && (
+          <span className="mt-1.5 flex h-4 items-center">
+            <FileStatusBadge status={file.status} />
+          </span>
+        )
       )}
     </button>
   );
