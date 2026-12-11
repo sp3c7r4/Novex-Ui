@@ -6,7 +6,6 @@ import {
   FileDown,
   FileText,
   FileType2,
-  Globe,
   Loader2,
   Lock,
   MessageSquare,
@@ -59,18 +58,11 @@ const OPTIONS: {
     title: "Workspace members",
     hint: (workspace) => `People in ${workspace} who sign in.`,
   },
-  {
-    value: "public",
-    icon: Globe,
-    title: "Anyone with the link",
-    hint: () => "No sign-in needed.",
-  },
 ];
 
 export const SHARE_LABEL: Record<ShareAccess, string> = {
   private: "Private",
   members: "Members",
-  public: "Public",
 };
 
 /* @info - Admin only. The button is hidden for members, and setShareAccess refuses
@@ -285,12 +277,6 @@ export function ShareDialog({
                         {copied ? "Copied" : "Copy link"}
                       </Button>
                     </div>
-                    {access === "public" && (
-                      <p className="mt-2 text-xs leading-5 text-amber-700 dark:text-amber-400">
-                        Anyone with the link can read this chat, including the
-                        quotes from your workspace files.
-                      </p>
-                    )}
                   </div>
                 )}
               </div>

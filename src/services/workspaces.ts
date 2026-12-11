@@ -57,7 +57,10 @@ export async function updateWorkspace(
   },
 ): Promise<Workspace> {
   return (
-    await api.patch<{ workspace: Workspace }>(`/workspaces/${workspaceId}`, patch)
+    await api.patch<{ workspace: Workspace }>(
+      `/workspaces/${workspaceId}`,
+      patch,
+    )
   ).workspace;
 }
 

@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown,
   ChevronDown,
-  Globe,
   History,
   Loader2,
   Lock,
@@ -143,15 +142,17 @@ export function ChatPanel({
   /* @info - The badge shows the open chat's link access, so load it per thread. */
   useEffect(() => {
     setShare(null);
-    if (!activeThreadId) return;
+    /* Only admins can share, so only they ask; members see "Private". */
+    if (!activeThreadId || !isAdmin) return;
     let live = true;
-    void getShare(activeThreadId).then((found) => {
-      if (live) setShare(found);
-    });
+    getShare(workspace.workspaceId, activeThreadId).then(
+      (found) => live && setShare(found),
+      () => {},
+    );
     return () => {
       live = false;
     };
-  }, [activeThreadId]);
+  }, [activeThreadId, isAdmin, workspace.workspaceId]);
 
   /* @info - Docked means "a conversation exists". Loading counts as not docked so
      the composer does not slide on first paint. */
@@ -327,9 +328,7 @@ export function ChatPanel({
         )}
 
         <Badge variant="outline" className="gap-1 text-muted-foreground">
-          {access === "public" ? (
-            <Globe className="size-3.5" />
-          ) : access === "members" ? (
+          {access === "members" ? (
             <Users className="size-3.5" />
           ) : (
             <Lock className="size-3.5" />

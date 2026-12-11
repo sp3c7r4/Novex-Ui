@@ -203,7 +203,7 @@ export function CommentsList({
 
   const remove = async (comment: WorkspaceComment) => {
     try {
-      await deleteComment({ commentId: comment.id, viewerId });
+      await deleteComment({ workspaceId, commentId: comment.id, viewerId });
       setComments(await listComments(workspaceId, viewerId));
       if (replyTo?.id === comment.id) setReplyTo(null);
     } catch (e) {

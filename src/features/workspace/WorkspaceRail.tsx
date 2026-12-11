@@ -41,7 +41,6 @@ import {
 } from "@/components/ui/tooltip";
 import { WorkspaceAvatar } from "@/components/WorkspaceAvatar";
 import { cn } from "@/lib/utils";
-import { revokeSession } from "@/services/account";
 import { signOut } from "@/services/auth";
 import { acceptInvite, listMyInvites } from "@/services/workspaces";
 import { useAppStore } from "@/store/useAppStore";
@@ -209,8 +208,7 @@ function UserMenu({ user, horizontal }: { user: User; horizontal: boolean }) {
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
-      const id = useAppStore.getState().sessionId;
-      if (id) await revokeSession(id);
+      /* Logout ends this session on the server. */
       await signOut();
     } finally {
       clearSession();

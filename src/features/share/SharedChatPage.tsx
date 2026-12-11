@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Link2Off, Lock, Users } from "lucide-react";
+import { Link2Off, Lock, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -127,15 +127,9 @@ export function SharedChatPage() {
               {result.thread.title}
             </h1>
             <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              {result.access === "public" ? (
-                <Globe className="size-3.5" />
-              ) : (
-                <Users className="size-3.5" />
-              )}
-              {result.access === "public"
-                ? "Shared publicly"
-                : "Shared with members"}{" "}
-              · {exportDate(new Date(result.thread.updatedAt))}
+              <Users className="size-3.5" />
+              Shared with members ·{" "}
+              {exportDate(new Date(result.thread.updatedAt))}
             </p>
 
             <div className="mt-10 space-y-8">

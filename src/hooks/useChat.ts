@@ -169,29 +169,29 @@ export function useChat(workspaceId: string, viewerId: string) {
         ),
       );
       try {
-        await recordFeedback(messageId, feedback, comment);
+        await recordFeedback(workspaceId, messageId, feedback, comment);
       } catch {
         toast.error("Could not save your feedback.");
       }
     },
-    [],
+    [workspaceId],
   );
 
   const rename = useCallback(
     async (title: string) => {
       if (!activeThreadId || !title.trim()) return;
-      await renameThread(activeThreadId, title);
+      await renameThread(workspaceId, activeThreadId, title);
       await loadThreads();
     },
-    [activeThreadId, loadThreads],
+    [activeThreadId, workspaceId, loadThreads],
   );
 
   const remove = useCallback(async () => {
     if (!activeThreadId) return;
-    await deleteThread(activeThreadId);
+    await deleteThread(workspaceId, activeThreadId);
     newChat();
     await loadThreads();
-  }, [activeThreadId, newChat, loadThreads]);
+  }, [activeThreadId, workspaceId, newChat, loadThreads]);
 
   const activeThread =
     threads.find((thread) => thread.id === activeThreadId) ?? null;

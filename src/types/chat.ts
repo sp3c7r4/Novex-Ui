@@ -24,7 +24,7 @@ export interface MessageSteps {
   viewed: SourceRef[];
 }
 
-export type MessageStatus = "streaming" | "done" | "error";
+export type MessageStatus = "streaming" | "done" | "stopped" | "error";
 
 export interface ChatMessage {
   workspaceId: string;
@@ -61,7 +61,8 @@ export interface ChatThread {
 /* @info - Who can open a chat through its share link. "private" means the link is
    off. The token stays the same when access changes, so a link that was turned off
    and on again keeps working. */
-export type ShareAccess = "private" | "members" | "public";
+/* No public option: users may be minors (decision B, 2026-12-11). */
+export type ShareAccess = "private" | "members";
 
 export interface ThreadShare {
   threadId: string;

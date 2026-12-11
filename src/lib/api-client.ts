@@ -70,6 +70,7 @@ async function send(
   path: string,
   body?: unknown,
   retried = false,
+  signal?: AbortSignal,
 ): Promise<Response> {
   /* Login and signup failures are real 401s, not an expired session. */
   const isAuthCall =
@@ -92,17 +93,19 @@ async function send(
       method,
       headers,
       credentials: "same-origin",
+      signal,
       body:
         body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new ApiError(0, {
       message: "Could not reach Novex. Check your connection and try again.",
     });
   }
 
   if (res.status === 401 && !retried && !isAuthCall && (await refresh())) {
-    return send(method, path, body, true);
+    return send(method, path, body, true, signal);
   }
   return res;
 }
@@ -131,6 +134,20 @@ export const api = {
   put: <T>(path: string, body: unknown) => request<T>("PUT", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),
   upload: <T>(path: string, form: FormData) => request<T>("POST", path, form),
+  /** an event-stream POST; errors before the stream opens arrive as JSON */
+  stream: async (path: string, body: unknown, signal?: AbortSignal) => {
+    const res = await send("POST", path, body, false, signal);
+    if (!res.ok) {
+      const parsed = (await res
+        .json()
+        .catch(() => null)) as ApiResponse<never> | null;
+      throw new ApiError(
+        res.status,
+        parsed && parsed.success === false ? parsed.error : undefined,
+      );
+    }
+    return res;
+  },
   /** raw bytes, for downloads; errors still arrive as the JSON envelope */
   blob: async (path: string) => {
     const res = await send("GET", path);
