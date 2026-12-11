@@ -258,7 +258,12 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   }
 
   const generating = message.status === "streaming";
-  const ungrounded = !message.grounded && !generating;
+  /* No text and nothing matched: the "couldn't find this" card. With text it
+     is a direct reply that is not from the files: shown normally, with a note
+     and without sources. */
+  const hasText = message.content.trim().length > 0;
+  const ungrounded = !message.grounded && !generating && !hasText;
+  const general = !message.grounded && !generating && hasText;
 
   return (
     /* @info - No entrance animation: the streamed answer is swapped for the saved
@@ -306,7 +311,13 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         </p>
       )}
 
-      {!generating && !ungrounded && (
+      {general && message.status !== "error" && (
+        <p className="text-xs text-muted-foreground italic">
+          Not from your workspace files.
+        </p>
+      )}
+
+      {!generating && !ungrounded && !general && (
         <Sources message={message} onOpenFile={onOpenFile} />
       )}
 

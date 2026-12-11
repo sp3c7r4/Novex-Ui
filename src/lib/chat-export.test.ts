@@ -68,15 +68,26 @@ describe("chatToMarkdown", () => {
     );
   });
 
-  it("marks an ungrounded answer instead of printing it", () => {
+  it("marks a missing answer as not found", () => {
     const out = chatToMarkdown({
       title: "x",
       workspaceName: "y",
       exportedAt: new Date("2026-12-10T12:00:00Z"),
-      messages: [message({ content: "made up", grounded: false })],
+      messages: [message({ content: "", grounded: false })],
     });
     expect(out).toContain("_Not found in the workspace files._");
-    expect(out).not.toContain("made up");
+  });
+
+  it("prints a direct reply with a note that it is not from the files", () => {
+    const out = chatToMarkdown({
+      title: "x",
+      workspaceName: "y",
+      exportedAt: new Date("2026-12-10T12:00:00Z"),
+      messages: [message({ content: "Hello there!", grounded: false })],
+    });
+    expect(out).toContain("Hello there!");
+    expect(out).toContain("_Not from your workspace files._");
+    expect(out).not.toContain("Not found in the workspace files");
   });
 });
 

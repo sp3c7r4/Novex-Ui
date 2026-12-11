@@ -14,9 +14,13 @@ export interface ExportEntry {
   about?: string;
   /** numbered source labels, in citation order */
   sources: string[];
-  /** true when the answer could not be grounded in the files */
+  /** true when there is no answer at all: nothing in the files matched */
   ungrounded: boolean;
+  /** true for a direct reply that is not from the files (no sources) */
+  general: boolean;
 }
+
+export const GENERAL_NOTE = "Not from your workspace files.";
 
 export function citationLabel(citation: Citation): string {
   const page = citation.page ? `, page ${citation.page}` : "";
@@ -28,14 +32,19 @@ export function exportEntries(messages: ChatMessage[]): ExportEntry[] {
   return messages
     .filter((m) => m.status !== "streaming")
     .filter((m) => m.role === "user" || m.content.trim() || !m.grounded)
-    .map((m) => ({
-      id: m.id,
-      role: m.role,
-      text: m.content.replace(/\[\[(\d+)\]\]/g, "[$1]").trim(),
-      about: m.scope?.title,
-      sources: m.role === "assistant" ? m.citations.map(citationLabel) : [],
-      ungrounded: m.role === "assistant" && !m.grounded,
-    }));
+    .map((m) => {
+      const text = m.content.replace(/\[\[(\d+)\]\]/g, "[$1]").trim();
+      const answer = m.role === "assistant";
+      return {
+        id: m.id,
+        role: m.role,
+        text,
+        about: m.scope?.title,
+        sources: answer ? m.citations.map(citationLabel) : [],
+        ungrounded: answer && !m.grounded && !text,
+        general: answer && !m.grounded && text.length > 0,
+      };
+    });
 }
 
 export function exportDate(date: Date): string {
@@ -65,6 +74,7 @@ export function chatToMarkdown(input: {
       continue;
     }
     out.push(entry.text);
+    if (entry.general) out.push("", `_${GENERAL_NOTE}_`);
     if (entry.sources.length > 0) {
       out.push("", "**Sources**", "");
       entry.sources.forEach((label, i) => {

@@ -555,7 +555,8 @@ export function ChatPanel({
                   Ask anything about {workspace.name}
                 </h1>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Answers come from this workspace&apos;s files, with sources.
+                  Questions about your files are answered from them, with
+                  sources.
                 </p>
               </motion.div>
             )}

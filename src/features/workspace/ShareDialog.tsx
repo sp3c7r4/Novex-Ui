@@ -29,6 +29,7 @@ import {
   exportDate,
   exportEntries,
   exportFileName,
+  GENERAL_NOTE,
 } from "@/lib/chat-export";
 import { cn } from "@/lib/utils";
 import { setShareAccess } from "@/services/shares";
@@ -375,6 +376,9 @@ function ChatPrintView({
             <div className="text-[14px] leading-relaxed">
               <Markdown content={entry.text} renderCitation={(n) => `[${n}]`} />
             </div>
+          )}
+          {entry.general && (
+            <p className="mt-1.5 text-xs italic">{GENERAL_NOTE}</p>
           )}
           {entry.sources.length > 0 && (
             <>

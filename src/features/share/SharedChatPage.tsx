@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { exportDate, exportEntries } from "@/lib/chat-export";
+import { exportDate, exportEntries, GENERAL_NOTE } from "@/lib/chat-export";
 import { getSharedChat } from "@/services/shares";
 import { useAppStore } from "@/store/useAppStore";
 import type { SharedChat } from "@/types";
@@ -161,6 +161,11 @@ export function SharedChatPage() {
                           renderCitation={(n) => `[${n}]`}
                         />
                       </div>
+                    )}
+                    {entry.general && (
+                      <p className="text-xs text-muted-foreground italic">
+                        {GENERAL_NOTE}
+                      </p>
                     )}
                     {entry.sources.length > 0 && (
                       <div className="rounded-xl bg-secondary/60 px-4 py-3">

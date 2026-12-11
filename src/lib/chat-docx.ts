@@ -1,5 +1,10 @@
 import type { ChatMessage } from "@/types";
-import { exportDate, exportEntries, markdownLines } from "./chat-export";
+import {
+  exportDate,
+  exportEntries,
+  GENERAL_NOTE,
+  markdownLines,
+} from "./chat-export";
 
 /* @info - The docx package is imported here on demand, so it is only downloaded when
    someone asks for a Word file. */
@@ -76,6 +81,14 @@ export async function chatToDocx(input: {
       } else {
         body.push(new Paragraph({ text: line.text, spacing: { after: 120 } }));
       }
+    }
+
+    if (entry.general) {
+      body.push(
+        new Paragraph({
+          children: [new TextRun({ text: GENERAL_NOTE, italics: true })],
+        }),
+      );
     }
 
     if (entry.sources.length > 0) {

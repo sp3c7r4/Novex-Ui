@@ -568,8 +568,8 @@ export function ChatComposer({
         id="chat-hint"
         className="mt-2.5 px-4 text-center text-xs text-muted-foreground"
       >
-        Novex answers only from this workspace&apos;s files. It may make
-        mistakes.
+        Answers about your files come only from them, with sources. Other
+        replies are marked. Novex may make mistakes.
       </p>
     </div>
   );
